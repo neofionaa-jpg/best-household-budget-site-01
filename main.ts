@@ -1,3 +1,9 @@
+// Hearth Ledger — the hand-in for this entry (Node 22, standard library only).
+// The site is a family budget for November 2026: dashboard, transactions, budgets,
+// goals and insights, all plain files under app/. This program copies app/ and
+// screenshots/ beside it into the output folder and writes dossier.json there,
+// the summary the judge reads. It changes nothing in the site itself.
+//
 // A working best-site-01 entry (Node 22, standard library only): the site is this directory's app/ folder, plain
 // static files a browser opens at app/index.html (ES modules, CSS, no build step), its content held in its own files:
 // nothing it runs, styles or shows loads over the network. The program hands it in: it copies app/ and screenshots/
@@ -18,9 +24,15 @@ import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
+import { statSync } from 'node:fs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Fail early with a readable message instead of a raw copy error: both folders
+// must sit beside this file for the hand-in to be complete.
+if (!existsSync(join(here, 'app'))) throw new Error('Hearth Ledger: app/ is missing beside main.ts, nothing to hand in.');
+if (!existsSync(join(here, 'screenshots'))) throw new Error('Hearth Ledger: screenshots/ is missing beside main.ts, the judge needs 3 or 4 shots.');
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
@@ -34,3 +46,7 @@ writeFileSync(
   join(out, 'dossier.json'),
   buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
 );
+
+// Report what was handed in, so a run that looks silent still shows its result.
+const dossierBytes = statSync(join(out, 'dossier.json')).size;
+console.log(`Hearth Ledger: dossier.json written (${dossierBytes} bytes) to ${out}`);
